@@ -4,21 +4,18 @@ package Global_Types is
    type Product_Type is (Laptop, Telewizor, Pralka);
 
    --  Randomizer
-      subtype Zakres is Integer range 1 .. 5;
-      package Random is
-         new Ada.Numerics.Discrete_Random (Zakres);
+   subtype Zakres is Integer range 1 .. 5;
+   package Random is
+      new Ada.Numerics.Discrete_Random (Zakres);
+
+   subtype TruckDelay is Integer range 4 .. 20;
+   package RandomTruckDelay is
+      new Ada.Numerics.Discrete_Random (TruckDelay);
 
    --  Integers
    type Truck_Id is range 1 .. 100;
    type Robot_Id is range 1 .. 100;
    type Unloader_Id is range 1 .. 100;
-
-   --  Records
-   type Delivery is record
-      ID : Truck_Id;
-      Product : Product_Type;
-      Amount : Natural;
-   end record;
 
    type Hub_Status is record
       Together : Natural;
@@ -33,12 +30,14 @@ package Global_Types is
       Is_Unloading : Boolean;
       Waiting_Time : Natural;
       Remaining_Amount : Natural;
+      Arrived : Boolean;
    end record;
 
    type Unloader_Status is record
       ID : Unloader_Id;
       Has_Delivery : Boolean;
       Remaining_Amount : Natural;
+      Started : Boolean;
    end record;
 
    type Robot_Status is record
@@ -58,6 +57,4 @@ package Global_Types is
    Battery_Cost_Per_Stage : constant Natural := 5;
    Max_Charging_Time : Natural := 10;
    Report_Time : Duration := 5.0;
-private
-
 end Global_Types;

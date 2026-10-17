@@ -20,5 +20,6 @@ package Monitor is
          Is_Transporting : Boolean;
          Current_Product : Product_Type
       );
+      entry Kill;
    end Reporter;
 end Monitor;

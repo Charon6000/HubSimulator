@@ -10,7 +10,7 @@ package body Charger is
       begin
          Logger.Log_S (Module => "E", Sender => "Charger",
          Message => "Charging robot" & Global_Types.Robot_Id'Image (ID));
-         delay Duration (Natural (Global_Types.Max_Battery - Battery) / 10);
+         delay Duration (Natural (Global_Types.Max_Battery - Battery) / Global_Types.Max_Charging_Time);
          Logger.Log_S (Module => "E", Sender => "Charger",
          Message => "Robot" &
          Global_Types.Robot_Id'Image (ID) & " is charged");

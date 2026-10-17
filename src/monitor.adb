@@ -20,8 +20,10 @@ package body Monitor is
       UnloaderStatus : Unloader_Status;
       RobotString : Unbounded_String  := Null_Unbounded_String;
       Next_Report : Time := Clock + Report_Time;
+      Finish : Boolean := False;
+      TempBool : Boolean;
    begin
-         loop
+         while not Finish loop
             select
                accept AddTruck (ID : Truck_Id; T : Truck.Truck_Access) do
                   Trucks_List (ID) := T;
@@ -49,6 +51,9 @@ package body Monitor is
                   Robots_Found (ID) := True;
                end SetRobotStatus;
             or
+               accept Kill;
+               Finish := True;
+            or
                delay until Next_Report;
                Next_Report := Clock + Report_Time;
                Hub.Hub_Task.GetStatus (Status);
@@ -65,7 +70,9 @@ package body Monitor is
                      & LF & HT & "- Waiting_Time      " &
                      Natural'Image (TrucksStatus.Waiting_Time)
                      & LF & HT & "- Remaining_Amount  " &
-                     Natural'Image (TrucksStatus.Remaining_Amount);
+                     Natural'Image (TrucksStatus.Remaining_Amount)
+                     & LF & HT & "- Arrived           " &
+                     Boolean'Image (TrucksStatus.Arrived);
                   end if;
                end loop;
 
@@ -79,16 +86,15 @@ package body Monitor is
                      "* Unloader" & Unloader_Id'Image (UnloaderStatus.ID)
                      & LF & HT & "- Has_Delivery  "
                      & Boolean'Image (UnloaderStatus.Has_Delivery)
+                     & LF & HT & "- Started       "
+                     & Boolean'Image (UnloaderStatus.Started)
                      & LF & HT & "- Remaining_Amount  "
                      & Natural'Image (UnloaderStatus.Remaining_Amount);
                   end if;
                end loop;
-
                RobotString := Null_Unbounded_String;
                for I in  Robot_Id loop
                   if Robots_Found (I) then
-                     Logger.Log_Raport ("Znalazlem robota " &
-                     Robot_Id'Image (I));
                      RobotString := RobotString & LF &
                      "* Robot" & Robot_Id'Image (Robots_List (I).ID)
                      & LF & HT & "- Current_Amount  " &
@@ -101,8 +107,6 @@ package body Monitor is
                      Boolean'Image (Robots_List (I).Is_Transporting)
                      & LF & HT & "- Current_Product  " &
                      Product_Type'Image (Robots_List (I).Current_Product);
-                     Logger.Log_Raport ("Zakonczylem robota "
-                     & Robot_Id'Image (I));
                   end if;
                end loop;
 
@@ -126,5 +130,7 @@ package body Monitor is
                & LF & "");
             end select;
          end loop;
+         Logger.Log_S (Module => "G", Sender => "Reporter",
+         Message => "Finished raporting!");
    end Reporter;
 end Monitor;
