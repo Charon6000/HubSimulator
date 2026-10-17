@@ -2,7 +2,6 @@ with Global_Types;
 with Unloading;
 with Truck;
 with Robot;
-with Hub;
 with Monitor;
 --  Main procedure of the project
 procedure jp_ada is
@@ -13,6 +12,8 @@ procedure jp_ada is
    new Robot.Robot_Task (ID => 2, Hand_Size => 1);
    Robot3 : constant Robot.Robot_Access :=
    new Robot.Robot_Task (ID => 3, Hand_Size => 2);
+   Robot4 : constant Robot.Robot_Access :=
+   new Robot.Robot_Task (ID => 4, Hand_Size => 2);
    --  Creating Unloaders
    Unloader1 : constant Unloading.Unloading_Access :=
    new Unloading.Unloading_Task (ID => 1, Hand_Size => 3);
@@ -51,6 +52,7 @@ begin
    Robot1.Transport (Product => Global_Types.Laptop, Unloader => Unloader1);
    Robot2.Transport (Product => Global_Types.Pralka, Unloader => Unloader2);
    Robot3.Transport (Product => Global_Types.Telewizor, Unloader => Unloader3);
+   Robot4.Transport (Product => Global_Types.Telewizor, Unloader => Unloader3);
    --  Assigning workers to monitor
    Monitor.Reporter.AddTruck (1, Simple_Truck1);
    Monitor.Reporter.AddTruck (2, Simple_Truck2);

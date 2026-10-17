@@ -12,6 +12,9 @@ package body Unloading is
       Full_Amount : Natural;
       Next_Pull : Time := Clock + 2.0;
       Finish : Boolean := False;
+      Started : Boolean := False;
+      Closed : Boolean := False;
+      Given : Natural := 0;
    begin
       while not Finish loop
          select
@@ -19,40 +22,37 @@ package body Unloading is
                OutStatus.ID := ID;
                OutStatus.Remaining_Amount := Remaining_Amount;
                OutStatus.Has_Delivery := Has_Delivery;
+               OutStatus.Started := Started;
             end GetStatus;
          or
             when not Has_Delivery =>
                accept New_Delivery (New_Delivery : Truck.Truck_Access) do
-                  New_Delivery.Start_Unloading;
-                  Hub.Hub_Task.Increase_Max (Count => New_Delivery.Amount);
-                  Logger.Log (Module => 1, Sender => "Unloading" &
-                  Unloader_Id'Image (ID),
-                  Message => "Starting to unload " &
-                  Truck_Id'Image (New_Delivery.ID) &
-                  " delivery");
-                  --  Maping Truck values on delivery
                   Current_Delivery := New_Delivery;
-                  Full_Amount := Current_Delivery.Amount;
+                  Full_Amount := New_Delivery.Amount;
                   Has_Delivery := True;
+                  Started := False;
+                  Closed := False;
                end New_Delivery;
+               Logger.Log (Module => 1, Sender => "Unloading" &
+               Unloader_Id'Image (ID),
+               Message => "Assigned delivery from truck" &
+               Truck_Id'Image (Current_Delivery.ID));
          or
-            when Remaining_Amount > 0 =>
-               accept Give_Product (Amount_Taken : Positive) do
-                  Remaining_Amount := Remaining_Amount - Amount_Taken;
-                  Logger.Log (Module => 1, Sender => "Unloading" &
-                  Unloader_Id'Image (ID),
-                  Message => "Gave " & Positive'Image (Amount_Taken) &
-                  " of " & Product_Type'Image (Current_Delivery.Product) &
-                  " to robot");
-               end Give_Product;
-         or
-            accept Get_Full_Amount (Total : out Natural) do
-               Total := Full_Amount;
-            end Get_Full_Amount;
-         or
-            accept Check_Amount (Current_Amount : out Natural) do
-               Current_Amount := Remaining_Amount;
-            end Check_Amount;
+            accept Take (Max_Amount : Positive; Amount_Taken : out Natural;
+            Finished : out Boolean) 
+            do
+               Amount_Taken := Natural'Min (Max_Amount, Remaining_Amount);
+               Remaining_Amount := Remaining_Amount - Amount_Taken;
+               Finished := Closed and then Remaining_Amount = 0;
+               Given := Amount_Taken;
+            end Take;
+            if Given > 0 then
+               Logger.Log (Module => 1, Sender => "Unloading" &
+               Unloader_Id'Image (ID),
+               Message => "Gave " & Positive'Image (Given) &
+               " of " & Product_Type'Image (Current_Delivery.Product) &
+               " to robot");
+            end if;
          or
             accept Kill do
                Finish := True;
@@ -60,7 +60,23 @@ package body Unloading is
          or
             delay until Next_Pull;
             Next_Pull := Clock + 2.0;
-            if Has_Delivery then
+            if Has_Delivery and then not Started then
+               begin
+                  select
+                     Current_Delivery.Start_Unloading;
+                     Started := True;
+                     Hub.Hub_Task.Increase_Max (Count => Current_Delivery.Amount);
+                     Logger.Log (Module => 1, Sender => "Unloading" &
+                     Unloader_Id'Image (ID),
+                     Message => "Starting to unload truck" &
+                     Truck_Id'Image (Current_Delivery.ID));
+                  or
+                     delay 0.1;
+                  end select;
+               exception
+                  when Tasking_Error => Has_Delivery := False;
+               end;
+            elsif Has_Delivery then
                begin
                   Current_Delivery.Check_Amount (Temp_Amount);
                exception
@@ -89,6 +105,7 @@ package body Unloading is
                   end if;
                else
                   Has_Delivery := False;
+                  Closed := True;
                   Logger.Log (Module => 1, Sender => "Unloading" &
                   Unloader_Id'Image (ID),
                   Message => "Closing delivery from truck " &
