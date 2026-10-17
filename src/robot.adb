@@ -88,7 +88,7 @@ package body Robot is
                   Logger.Log (Module => 2, Sender => "Robot" &
                   Robot_Id'Image (ID),
                   Message => "Transporting" &
-                  Positive'Image (Hand_Size) &
+                  Positive'Image (Current_Amount) &
                   " x " &
                   Product_Type'Image (Current_Product) &
                   " to Hub.");

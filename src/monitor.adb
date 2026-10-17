@@ -56,6 +56,9 @@ package body Monitor is
             or
                delay until Next_Report;
                Next_Report := Clock + Report_Time;
+               if Hub.Hub_Task'Terminated then
+                  exit;
+               end if;
                Hub.Hub_Task.GetStatus (Status);
                TrucksString := Null_Unbounded_String;
                for I in  Truck_Id loop
